@@ -1,0 +1,501 @@
+---
+title: "Actividad integradora"
+subtitle: "Curso R - Intermedio"
+author: Mora Benitez, Diego J.
+output:
+  html_document:
+    toc: false
+    number_sections: true
+    toc_float: false
+    code_download: true
+    df_print: kable
+    theme: spacelab
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=T)
+options(scipen = 999)
+```
+
+
+
+# Pautas para la entrega
+
+- Completar cada uno de los "chunks" con el comando correspondiente para resolver la consigna.
+
+- El nombre del archivo debe tener el formato "apellido_nombre.html" (ejemplo: `lopez_juan.html`).
+
+- Se deberá subir únicamente el archivo html resuelto al Campus.
+
+- El `author` en el YAML debe tener el formato ```Apellido, Nombre```, como en este documento.
+
+- Las opciones dentro del YAML no deberán ser modificadas salvo las referidas al 'autor'.
+
+- Procure no incluir sentencias dentro del archivo '.rmd' que impliquen la instalación de una librería, ej: 'install.packages(xxx)', ya que es probable que la ejecución del *script* genere error si se incluye esa sentencia. Si debe instalar una librería, hágalo por fuera del archivo '.rmd'.
+
+- IMPORTANTE: solo utilizar funciones y librerías vistas en el curso o que señalemos en este documento. No se aceptarán trabajos con funciones o paquetes NO utilizados/mencionados. Se restarán puntos en el caso de que en ciertos ejercicios se intenten cargar librerías las cuales fueron incorporadas en enunciados anteriores.
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# Ejercicios
+
+**1-(Puntos 1)**
+
+a) Descomprimir archivo que se encuentra en el campus **'base_combustibles_inicial.zip'**. Leer el archivo descomprimido **'base_combustibles_inicial.csv'**  y guardarlo en un objeto denominado **base_combustibles_inicial**. Tener en cuenta que el delimitador de los valores de las columnas del archivo provisto es: “,”, por lo que deberá elegir entre las funciones `read_csv()` o `read_csv2()`, la que resulte apropiada para leer archivos con dicho separador.
+Dicha base se obtuvo de la siguiente [página](https://datos.gob.ar/dataset/energia-precios-surtidor---resolucion-3142016/archivo/energia_f8dda0d5-2a9f-4d34-b79b-4e63de3995df) y contiene los precios minoristas históricos de la venta al público de ciertos combustibles informados por las estaciones de servicio durante un periodo de tiempo. La base que les proporcionamos cuenta contiene las siguientes columnas:
+
+- idempresa: Clave que identifica la estación de servicio.
+- localidad: Referente a la estación de servicio.
+- provincia: A la que pertenece la localidad.
+- fecha_vigencia: Momento en el cual se registró el precio.
+- idempresabandera: Clave que identifica la bandera de la estación.
+- GS2: Precio por litro del gas oil grado 2.
+- GS3: Precio por litro del gas oil grado 3.
+- GNC: Precio por m3 del gas natural comprimido.
+- Super: Precio por litro de la nafta súper (entre 92 y 95 Ron).
+- Premium : Precio por litro de la nafta premium (más de 95 Ron).
+
+
+A continuación deberán realizar las siguientes tareas:
+
+b) Convertir las variables localidad, idempresa y idempresabandera del objeto creado en el inciso a) a tipo factor.
+
+c) Filtrar el objeto base_combustibles_inicial por la siguiente fecha de vigencia: '01/06/2024 00:00'. Para tal fin podrá emplear las funciones `filter()` o `subset()`. Guardarla en un nuevo objeto, **base_combustibles_filtrada**. Mustre en una tabla la frecuencia absoluta de registros por **provincia** y su frecuencia o participación relativa en términos porcentuales. Para tal fin tendrá que aplicar la función `tabyl()` del paquete **janitor** sobre la variable `provincia` del objeto **base_combustibles_filtrada**. Para una mejor visualización del porcentaje, podrá incorporar la función `adorn_pct_formatting()`.
+
+d) Calcule las medidas de posición(“primer cuartil”,“media”,“mediana” y “tercer quartil”) para las variedades numéricas de la **base_combustibles_filtrada** excepto GNC creando una función **f_med_posicion** que deberá aplicar sobre las variables mencionadas. La función que deberá crear tiene que contener las funciones `quantile()`, `mean()` y `median()`. Tener en cuenta que no se deben tomar los valores NA o 'missing' de las variables numéricas. Pueden crear más de un objeto que les ayude para realizar el ejercicio. Deberán mostrar la tabla final con el cálculo de estas medidas.
+
+e) Realizar un diagrama de caja de la variable Premium para la provincia 'BUENOS AIRES' y 'CAPITAL FEDERAL' de la **base_combustibles_filtrada** utilizando `boxplot()` o `geom_boxplot()`.  En el diagrama de caja los ejes deberán indicar que variable representan y un color diferente por provincia. Si lo desea, puede crear otros objetos.
+
+f) En el diagrama de caja anterior se podrá visualizar que existen un par de valores atípicos para el litro de nafta premium en la Provincia de Buenos Aires de la **base_combustibles_filtrada** . Emplee la función `identify_outliers()` de la librería **rstatix** para encontrar estos valores.  Identifique la localidad, estación y precio donde se dieron esas anomalías. Ordene de menor a mayor precio. Muestre la tabla. Si lo desea, puede crear otros objetos.
+
+g) Grafique la distribución del GS2 sobre la **base_combustibles_filtrada**, con la línea de densidad y otra que indique el valor de la media. En ambos casos, tenga en cuenta el tratamiento sobre los valores NA. Para realizar el gráfico, puede emplear las funciones de **R-base**: `hist()`,`lines()` y `abline()` o las de **ggplot** : `geom_histogram()`, `geom_density()` y `geom_vline()`.
+
+```{r}
+# a)
+library(tidyverse)
+unzip("base_combustibles_inicial.zip")
+
+base_combustibles_inicial <- read_csv("base_combustibles_inicial.csv")
+
+# b)
+
+base_combustibles_inicial <- base_combustibles_inicial |>
+  mutate(
+    localidad = factor(localidad),
+    idempresa = factor(idempresa),
+    idempresabandera = factor(idempresabandera)
+  )
+
+# c)
+
+base_combustibles_filtrada <- base_combustibles_inicial |>
+  mutate(fecha_vigencia = dmy_hm(fecha_vigencia)) |>
+  filter(fecha_vigencia == ymd_hm("2024-06-01 00:00"))
+
+library("janitor")
+
+base_combustibles_filtrada |>
+  tabyl(provincia) |>
+  adorn_pct_formatting(digits = 1)
+
+# d)
+
+f_med_posicion <-  function(x)  {
+  c(
+    as.numeric(quantile(x, probs = c(0.25), na.rm = TRUE)),
+    mean(x, na.rm = TRUE),
+    median(x, na.rm = TRUE),
+    as.numeric(quantile(x, probs = c(0.75), na.rm = TRUE))
+  )
+}
+
+data.frame(
+  "Medida" = rbind("Q1", "Media", "Q2", "Q3"),
+  apply(
+    base_combustibles_filtrada |>
+      select(
+        where(is.numeric),
+        -GNC
+      ),
+    2,
+    f_med_posicion
+  )
+)
+
+# e)
+
+base_grafico <- base_combustibles_filtrada |>
+  filter(provincia %in% c("BUENOS AIRES", "CAPITAL FEDERAL"))
+
+ggplot(base_grafico, aes(x = provincia, y = Premium, fill = provincia)) +
+  geom_boxplot() +
+  labs(
+    title = "Precio del combustible premium en Buenos Aires y Capital Federal",
+    subtitle = "Distribución al 01/06/2024",
+    x = NULL,
+    y = "Precio en $",
+    fill = "Provincia",
+  ) +
+  scale_fill_brewer(palette = "Set2") +
+  theme_minimal()
+
+# f)
+
+library("rstatix")
+
+outliers_bsas <- base_combustibles_filtrada |>
+  filter(provincia == "BUENOS AIRES") |>
+  filter(!is.na(Premium)) |>
+  identify_outliers(Premium) |>
+  filter(is.outlier == TRUE) |>
+  select(localidad, estación = idempresa, precio = Premium) |>
+  arrange(precio)
+
+outliers_bsas
+
+# g)
+
+ggplot(base_combustibles_filtrada, aes(x = GS2)) +
+  geom_density(
+    color = "darkred",
+    linewidth = 1,
+    na.rm = TRUE
+  ) +
+  geom_vline(
+    aes(xintercept = mean(GS2, na.rm = TRUE)),
+    color = "darkgreen",
+    linetype = "dashed",
+    linewidth = 1.2
+  ) +
+  labs(
+    title = "Distribución de GS2",
+    subtitle = "Histograma con curva de densidad y línea de media (verde)",
+    x = "Precio ($)",
+    y = "Densidad"
+  ) +
+  theme_minimal()
+```
+
+
+
+**2-(Puntos 2)**
+
+a) Alargar el *data.frame* inicial (**base_combustibles_inicial**) llevando la variables que contienen los precios de los combustibles (recuerde que son cinco) a una nueva variable **producto** que contendrá los 'nombres' de los distintos tipos de combustibles, y los 'valores' a otra variable denominada **precio**. El nuevo objeto deberá llamarse **base_combustibles**. Para alargar el data.frame utilicé la función `pivot_longer()`. Tenga en cuenta el tratamiento para los casos en que una columna relacionada con los combustibles contenga un valor nulo, evitando generar filas en **base_combustibles** donde las variables producto o precio contengan valores NA. Deberá asignarle el valor correcto a una opción dentro de `pivot_longer()` para cumplir tal fin.
+
+b) En el campus se encuentra otro archivo **referencias_bandera.xlsx** que permitirá identificar con un nombre la bandera de cada estación. Lea dicho archivo y relacionelo con la **base_combustibles** para que **nombre_bandera** sea una nueva columna en **base_combustibles**. Para leer el archivo puede emplear la función `read_excel()` del paquete **readxl** o  `read.xlsx()' de la librería **openxlsx**. Para relacionar las bases utlicé algunas de las *mutating joins* explicadas en el curso, tenga en cuenta que el nombre de la variable por la conectar ambas bases puede llegar a diferir.
+
+c) Cree un nuevo objeto **base_combustibles_bsas**, que surja del filtrado de la **base_combustibles** para la provincia de 'BUENOS AIRES', el producto sea 'Súper' y para la siguiente de fecha_vigencia: '01/04/2024 00:00' . Calcule en una nueva variable denominada **promedio** dentro de **base_combustibles_bsas** el valor medio por línea de bandera de la nafta súper, por lo cual, deberá agrupar la operación por `nombre_bandera`.
+
+d) Cree otro objeto, **base_combustibles_bsas_filtrada**, donde obtenga los registros cuyo precio supere al promedio. Luego, en una tabla cuente por **nombre_bandera** la cantidad de registros de la **base_combustibles_bsas** excluyendo previamente los registros de **base_combustibles_bsas_filtrada**. Ordene de mayor a menor por `nombre_bandera`. Muestre dicha tabla. Para excluir los registros deberá emplear alguna de las *filtering joins* ejemplificadas en el curso, y para contar los casos por nombre de bandera, utilizar apropiadamente `summary()` o `count()`.
+
+e) Selecione los registros cuyas estaciones de servicio de la **base_combustibles** aparecen en **base_combustibles_bsas_filtrada** y cuyas fechas de vigencia sean '01/04/2024 00:00' y '01/07/2024 00:00'. Muestre en una tabla 'ensanchada' el precio de la nafta súper para cada fecha de vigencia. Atención, en la tabla que arme cada fila deberá mostrar los valores de la nafa super para cada estación a lo largo del tiempo. Es importante que solo se muestren los valores de la nafta súper ya que cada columna será un valor diferente para cada fecha_vigencia con la que se cuente el dato del precio de ese combustible. Muestre los primeros 15 registros. Para cambiar la estructura del *data.frame* que contiene los datos filtrados considere la función 'pivot_wider()'. Para filtrar los datos, elija entre `anti_join()` o `semi_join()`.
+
+```{r}
+# a)
+
+base_combustibles <- base_combustibles_inicial |>
+  pivot_longer(
+    cols = c(GS2, GS3, GNC, Premium, Super),
+    names_to = "producto",
+    values_to = "precio",
+    values_drop_na = TRUE
+  )
+
+# b)
+
+library(readxl)
+referencias <- read_excel("./referencias_bandera.xlsx") |>
+  rename(idempresabandera = id_bandera)
+
+base_combustibles <- base_combustibles |> left_join(referencias)
+
+# c)
+
+base_combustibles_bsas <- base_combustibles |>
+  mutate(fecha_vigencia = dmy_hm(fecha_vigencia)) |>
+  filter(
+    fecha_vigencia == dmy_hm("01/04/2024 00:00"),
+    provincia == "BUENOS AIRES",
+    producto == "Super"
+  ) |>
+  group_by(nombre_bandera) |>
+  mutate(promedio = mean(precio)) |>
+  ungroup()
+
+# d)
+
+base_combustibles_bsas_filtrada <- base_combustibles_bsas |>
+  filter(precio > promedio)
+
+tabla_resultado <- base_combustibles_bsas |>
+  anti_join(base_combustibles_bsas_filtrada) |>
+  count(nombre_bandera, name = "cantidad") |>
+  arrange(desc(nombre_bandera))
+
+# e)
+
+base_combustibles |>
+  mutate(fecha_vigencia = dmy_hm(fecha_vigencia)) |>
+  semi_join(base_combustibles_bsas_filtrada, by = "idempresa") |>
+  filter(
+    fecha_vigencia %in% c(
+      dmy_hm("01/04/2024 00:00"), dmy_hm("01/07/2024 00:00")
+    ),
+    producto == "Super"
+  ) |>
+  select(idempresa, nombre_bandera, fecha_vigencia, precio) |>
+  pivot_wider(
+    names_from = fecha_vigencia,
+    values_from = precio
+  ) |>
+  head(n = 15)
+```
+
+
+
+**3-(Puntos 4)**
+
+Trabajar con la base **base_combustibles** creada anteriormente. La base de datos se refiere al período enero 2023 a agosto 2025.
+
+a) La columna ‘fecha_vigencia’ de la **base_combustibles**, es una cadena de texto, cambie su formato a fecha-hora. Cree la variable fecha con formato *date* y tres variables con el día, el mes y el año respectivamente. Elimine las observaciones cuya referencia de tiempo no esté bien de acuerdo al período establecido para la base en el enunciado.
+
+b) Calcular el precio promedio de cada combustible por mes para los 3 años por provincia en un nuevo objeto: **pr_prom**. Agregue a la misma la fecha que contenga el año y el mes.
+
+c) Mediante un bucle `for` y a partir de la base del punto anterior, cree una lista que contenga un *dataframe* por tipo de combustible con los precios promedios calculados en el inciso anterior (**pr_prom**) en donde en la primera columna se encuentre la fecha y en las demás las provincias.
+
+d) Cree un objeto de tipo serie de tiempo para los precios de Nafta Súper para PBA y haga un gráfico simple con este objeto. Para realizarlo extraiga de la lista creada en el inciso c) los datos para la serie. Al objeto asignele el nombre **pr_super_pba_ts**.
+
+e) Cree un *dataframe* que contenga la duración promedio de la vigencia de los precios de cada combustible a nivel de empresa distinguiendo por provincia. Expresar la duración en días. Pistas: la base tendrá que estar correctamente ordenada y agrupada, utilice la función `lead()` vista en el curso del nivel introductorio de R para obtener la fecha de cambio del precio. Calcule la duración de la vigencia utilizando la fecha de vigencia y la fecha de cambio de precio.
+
+f) En base al *dataframe* creado en el punto anterior y distinguiendo por tipo de combustible: ¿cuál es la bandera que más y menos frecuencia de cambio en los precios tiene en promedio para cada año? Expresarlo en la cantidad de días promedio. Pistas: agrupe por año, producto y bandera, calcule el promedio de los días promedio de duración. Luego filtre los precios promedio máximos. Pivotee los resultados para una mejor visualización.
+
+g) Calcular la variación interanual de la serie de tiempo mensual **pr_super_pba_ts** (precios de Nafta Súper para PBA) y realizar un gráfico simple (utilice la función `lag` del paquete `stats`).
+
+```{r}
+# a)
+
+base_combustibles_limpia <- base_combustibles |>
+  mutate(fecha_vigencia = dmy_hm(fecha_vigencia)) |>
+  mutate(
+    fecha = as_date(fecha_vigencia),
+    dia   = day(fecha_vigencia),
+    mes   = month(fecha_vigencia),
+    anio  = year(fecha_vigencia)
+  ) |>
+  filter(fecha >= ymd("2023-01-01") & fecha <= ymd("2025-08-31"))
+
+# b)
+
+pr_prom <- base_combustibles_limpia |>
+  group_by(provincia, anio, mes, producto) |>
+  summarise(
+    precio_promedio = mean(precio, na.rm = TRUE),
+  ) |>
+  ungroup() |>
+  mutate(fecha_mes = make_date(year = anio, month = mes, day = 1))
+
+# c)
+
+tipos_de_combustible <- unique(pr_prom$producto)
+lista_combustibles <- list()
+
+for (i in tipos_de_combustible) {
+  df_combustible <- pr_prom |>
+    filter(producto == i) |>
+    select(fecha_mes, provincia, precio_promedio) |>
+    pivot_wider(
+      names_from = provincia,
+      values_from = precio_promedio
+    ) |>
+    arrange(fecha_mes)
+
+  lista_combustibles[[i]] <- df_combustible
+}
+
+# d)
+
+pr_super_pba_ts <- ts(
+  data  = lista_combustibles$Super[["BUENOS AIRES"]],
+  start = c(2023, 1),
+  frequency = 12
+)
+
+plot(
+  pr_super_pba_ts,
+  main = "Evolución del Precio Promedio de Nafta Súper en PBA",
+  xlab = "Tiempo",
+  ylab = "Precio ($)",
+  col  = "blue",
+  lwd  = 2
+)
+
+# e)
+
+duracion_promedio_combustibles <- base_combustibles_limpia |>
+  arrange(fecha_vigencia) |>
+  group_by(provincia, nombre_bandera, producto, idempresa) |>
+  mutate(
+    proxima_fecha = lead(fecha_vigencia),
+    duracion_dias = (proxima_fecha - fecha_vigencia) / ddays(1)
+  ) |>
+  summarise(
+    duracion_estacion = mean(duracion_dias, na.rm = TRUE),
+    .groups = "drop_last"
+  ) |>
+  summarise(duracion_promedio_dias = mean(duracion_estacion, na.rm = TRUE)) |>
+  ungroup()
+
+# f)
+
+duracion_por_anio <- base_combustibles_limpia |>
+  arrange(fecha_vigencia) |>
+  group_by(anio, producto, nombre_bandera, idempresa) |>
+  mutate(
+    proxima_fecha = lead(fecha_vigencia),
+    duracion_dias = (proxima_fecha - fecha_vigencia) / ddays(1)
+  ) |>
+  summarise(
+    duracion_estacion = mean(duracion_dias, na.rm = TRUE),
+    .groups = "drop_last"
+  ) |>
+  summarise(dias_promedio = mean(duracion_estacion, na.rm = TRUE)) |>
+  ungroup()
+
+extremos <- duracion_por_anio |>
+  group_by(anio, producto) |>
+  filter(
+    dias_promedio == min(dias_promedio, na.rm = TRUE) |
+      dias_promedio == max(dias_promedio, na.rm = TRUE)
+  ) |>
+  mutate(
+    frecuencia = if_else(
+      dias_promedio == min(dias_promedio), "mas_frecuente", "menos_frecuente"
+    )
+  ) |>
+  ungroup() |>
+  pivot_wider(
+    names_from = frecuencia,
+    values_from = c(nombre_bandera, dias_promedio)
+  )
+
+# g)
+
+precio_anio_anterior <- stats::lag(pr_super_pba_ts, k = -12)
+
+var_interanual_ts <- (
+  (pr_super_pba_ts - precio_anio_anterior) / precio_anio_anterior
+) * 100
+
+plot(
+  var_interanual_ts,
+  main = "Variación Interanual del Precio de Nafta Súper en PBA",
+  xlab = "Tiempo",
+  ylab = "Variación (%)",
+  col = "red",
+  lwd = 2
+)
+```
+
+
+
+**4-(Puntos 1)**
+
+Utilizando el paquete **ggplot**, responder a partir de un **diagrama de barras horizontal**:
+
+- ¿Cuál fue el *precio promedio de la nafta súper por bandera, en provincia de Buenos Aires*?
+
+- En el gráfico se deben *mostrar las banderas ordenadas según el precio de la nafta súper, de mayor a menor*.
+
+- *Resaltar* en el mismo gráfico, como vimos en los módulos, la situación de *YPF*.
+
+- Tener en cuenta también las *ediciones de título, márgenes, etiquetas de datos, y demás personalizaciones* para hacer legible el gráfico.
+
+Para esto deben utilizar la base *base_combustibles_bsas*, generando una nueva, con el procesamiento acorde, y llamarla *base_combustibles_bsas_plot*; y a partir de esta armar el gráfico.
+
+```{r}
+base_combustibles_bsas_plot <- base_combustibles_bsas |>
+  filter(provincia == "BUENOS AIRES", producto == "Super") |>
+  group_by(nombre_bandera) |>
+  summarise(
+    precio_prom = mean(precio, na.rm = TRUE),
+  ) |>
+  ungroup() |>
+  mutate(es_ypf = if_else(nombre_bandera == "YPF", "YPF", "Otras"))
+
+ggplot(
+  base_combustibles_bsas_plot,
+  aes(
+      x = reorder(nombre_bandera, precio_prom),
+      y = precio_prom, fill = es_ypf)
+) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  geom_text(
+    aes(label = paste0("$ ", round(precio_prom, 0))),
+    hjust = 1.5,
+    color = "white",
+    fontface = "bold",
+    size = 4
+  ) +
+  scale_fill_manual(values = c("YPF" = "blue", "Otras" = "gray")) +
+  labs(
+    title = "Precio promedio de la NAFTA SUPER",
+    subtitle = "Provincia de Buenos Aires",
+    x = "Bandera comercial",
+    y = "Precio promedio en pesos ($)",
+  ) +
+  theme_minimal()
+```
+
+
+
+**5-(Puntos 1 )**
+
+Utilizando el paquete **ggplot**, responder a partir de un **diagrama de barras horizontal**:
+
+- ¿Cuál fue la *duración en promedio de la vigencia del precio de la nafta súper por bandera, en provincia de Buenos Aires*?
+
+- En el gráfico se deben *mostrar las banderas ordenadas según la duración promedio de la vigencia del precio de la nafta súper, de mayor a menor*.
+
+- *Resaltar* en el mismo gráfico, como vimos en los módulos, la situación de *YPF*.
+
+- Tener en cuenta también las *ediciones de título, márgenes, etiquetas de datos, y demás personalizaciones* para hacer legible el gráfico.
+
+Aquí deben utilizar el *data.frame* creado en el punto **3.e)**, generando una nueva base, con el procesamiento acorde, y llamarla *base_duracion_plot*; y a partir de esta armar el gráfico.
+
+```{r}
+base_duracion_plot <- duracion_promedio_combustibles |>
+  filter(provincia == "BUENOS AIRES", producto == "Super") |>
+  mutate(es_ypf = if_else(nombre_bandera == "YPF", "YPF", "Otras"))
+
+ggplot(
+  base_duracion_plot,
+  aes(
+    x = reorder(nombre_bandera, duracion_promedio_dias),
+    y = duracion_promedio_dias, fill = es_ypf
+  )
+) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  geom_text(
+    aes(label = paste0(round(duracion_promedio_dias, 0), " días")),
+    hjust = 1.2,
+    color = "white",
+    fontface = "bold",
+    size = 4
+  ) +
+  scale_fill_manual(values = c("YPF" = "blue", "Otras" = "gray")) +
+  labs(
+    title = "Duración promedio de la vigencia de precios",
+    subtitle = "NAFTA SUPER. Provincia de Buenos Aires",
+    x = "Bandera comercial",
+    y = "Duración promedio en días",
+  ) +
+  theme_minimal()
+```
+
+
+
+**6-(Puntos 1)**
+
+- Generar el documento **".html"** con las respuestas de los ejercicios anteriores y subir el mismo al campus.
